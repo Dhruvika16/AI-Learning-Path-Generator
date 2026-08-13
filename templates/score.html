@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quiz Results</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <style>
+        body {
+            background-color: #f4f7f9;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+            margin: 0;
+            padding: 40px 20px;
+            box-sizing: border-box;
+        }
+        .generate-btn {
+            padding: 12px 24px;
+            cursor: pointer;
+            border: 2px solid #3498db;
+            background: white;
+            color: #3498db;
+            border-radius: 30px;
+            font-weight: bold;
+            transition: 0.3s;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            outline: none;
+        }
+        .generate-btn:hover {
+            background: #3498db;
+            color: white;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(52, 152, 219, 0.3);
+        }
+        .generate-btn:active {
+            transform: translateY(0);
+        }
+        .section-bar-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+        .section-bar-label {
+            width: 90px;
+            text-align: left;
+            font-size: 12px;
+            color: #7f8c8d;
+            font-weight: bold;
+        }
+        .section-bar-track {
+            flex: 1;
+            background: #eee;
+            border-radius: 10px;
+            height: 10px;
+            overflow: hidden;
+        }
+        .section-bar-fill {
+            height: 100%;
+            border-radius: 10px;
+            transition: width 1.2s ease;
+        }
+        .section-bar-pct {
+            width: 38px;
+            text-align: right;
+            font-size: 12px;
+            color: #2c3e50;
+            font-weight: bold;
+        }
+        .level-badge {
+            display: inline-block;
+            padding: 8px 20px;
+            border-radius: 30px;
+            font-weight: bold;
+            font-size: 14px;
+            letter-spacing: 0.5px;
+        }
+        .level-beginner   { background: #eafaf1; color: #27ae60; }
+        .level-intermediate { background: #fef5e7; color: #f39c12; }
+        .level-advanced   { background: #f4ecf7; color: #8e44ad; }
+
+        .career-card {
+            background: #fafbfc;
+            border: 1px solid #eee;
+            border-radius: 12px;
+            padding: 14px 18px;
+            margin-bottom: 12px;
+            text-align: left;
+        }
+        .career-card .career-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+        .career-card .career-name {
+            font-weight: bold;
+            color: #2c3e50;
+            font-size: 15px;
+        }
+        .career-card .match-pct {
+            font-weight: bold;
+            color: #3498db;
+            font-size: 14px;
+        }
+        .career-bar-track {
+            background: #eee;
+            border-radius: 10px;
+            height: 8px;
+            overflow: hidden;
+        }
+        .career-bar-fill {
+            height: 100%;
+            border-radius: 10px;
+            background: linear-gradient(90deg, #3498db, #8e44ad);
+            transition: width 1.2s ease;
+        }
+        .ml-tag {
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: #bdc3c7;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+    <div style="width: 100%; max-width: 560px; background: white; border-radius: 20px; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,0.1); text-align: center;">
+
+        <div style="background: #3498db; padding: 40px 20px; color: white;">
+            <div style="font-size: 50px; margin-bottom: 10px;">🎯</div>
+            <h1 style="margin: 0; font-size: 28px; letter-spacing: 1px; color: white;">Assessment Complete</h1>
+            <p style="opacity: 0.8; margin-top: 10px;">Great job, {{ name }}!</p>
+        </div>
+
+        <div style="padding: 40px 30px;">
+            <p style="color: #7f8c8d; text-transform: uppercase; font-weight: bold; font-size: 13px; margin-bottom: 5px;">Your Knowledge Score</p>
+            <h2 style="font-size: 48px; margin: 0; color: #2c3e50;">
+                {{ score }} <span style="font-size: 20px; color: #bdc3c7;">/ {{ total }}</span>
+            </h2>
+
+            <div style="width: 100%; background: #eee; height: 12px; border-radius: 10px; margin: 25px 0 15px 0;">
+                <div id="score-bar" style="width: 0%; background: #2ecc71; height: 100%; border-radius: 10px; transition: width 1.5s ease;"></div>
+            </div>
+
+            <!-- ================= ML FEATURE 1: SKILL LEVEL PREDICTION ================= -->
+            <div style="margin: 30px 0; padding: 22px; background: #f9fafb; border-radius: 14px; border: 1px solid #eef1f3;">
+                <p class="ml-tag">🤖 ML Skill Level Prediction</p>
+
+                <div style="margin: 12px 0 18px 0;">
+                    <span class="level-badge level-{{ predicted_level|lower }}">
+                        {{ predicted_level }}
+                    </span>
+                    <span style="display:block; margin-top:8px; font-size: 12px; color: #95a5a6;">
+                        Model confidence: {{ confidence }}%
+                    </span>
+                </div>
+
+                <!-- Section-wise breakdown that fed the model -->
+                <div class="section-bar-row">
+                    <span class="section-bar-label">Beginner</span>
+                    <div class="section-bar-track">
+                        <div class="section-bar-fill" id="bar-beg" style="width:0%; background:#27ae60;"></div>
+                    </div>
+                    <span class="section-bar-pct">{{ beginner_score }}/10</span>
+                </div>
+                <div class="section-bar-row">
+                    <span class="section-bar-label">Intermediate</span>
+                    <div class="section-bar-track">
+                        <div class="section-bar-fill" id="bar-inter" style="width:0%; background:#f39c12;"></div>
+                    </div>
+                    <span class="section-bar-pct">{{ intermediate_score }}/10</span>
+                </div>
+                <div class="section-bar-row">
+                    <span class="section-bar-label">Advanced</span>
+                    <div class="section-bar-track">
+                        <div class="section-bar-fill" id="bar-adv" style="width:0%; background:#8e44ad;"></div>
+                    </div>
+                    <span class="section-bar-pct">{{ advanced_score }}/10</span>
+                </div>
+
+                <p style="font-size: 12px; color: #95a5a6; margin-top: 16px; margin-bottom: 0; line-height: 1.5;">
+                    Predicted using a RandomForest model trained on quiz-performance patterns —
+                    not just your total score, but how it's distributed across difficulty levels.
+                </p>
+            </div>
+
+            <!-- ================= ML FEATURE 2: CAREER FIT SCORING ================= -->
+            <div style="margin: 30px 0; padding: 22px; background: #f9fafb; border-radius: 14px; border: 1px solid #eef1f3; text-align: left;">
+                <p class="ml-tag" style="text-align:center;">🤖 ML Career Fit Scoring</p>
+                <p style="font-size: 12px; color: #95a5a6; text-align:center; margin-top: 6px; margin-bottom: 18px;">
+                    Based on your <b>{{ skills }}</b> result ({{ predicted_level }} level), here's how well it
+                    aligns with each career path:
+                </p>
+
+                {% set visible_matches = career_matches | selectattr("match_pct", "gt", 0) | list %}
+                {% if not visible_matches %}
+                <p style="text-align:center; color:#95a5a6; font-size:13px; margin:16px 0;">
+                    No strong career matches found for this skill yet.
+                </p>
+                {% endif %}
+                {% for c in career_matches %}
+                {% if c.match_pct > 0 %}
+                <div class="career-card">
+                    <div class="career-top">
+                        <span class="career-name">
+                            {{ c.career }}
+                            {% if c.skill_in_path %}<span style="color:#27ae60; font-size:11px;">✓ uses {{ skills }}</span>{% endif %}
+                        </span>
+                        <span class="match-pct">{{ c.match_pct }}%</span>
+                    </div>
+                    <div class="career-bar-track">
+                        <div class="career-bar-fill" data-pct="{{ c.match_pct }}" style="width:0%;"></div>
+                    </div>
+                </div>
+                {% endif %}
+                {% endfor %}
+            </div>
+
+            <p style="color: #5d6d7e; font-size: 15px; line-height: 1.5; margin-bottom: 30px;">
+                Your performance in <b>{{ skills }}</b> has been analyzed. We've prepared a custom roadmap,
+                detailed curriculum and 30-day execution plan to help you transition into <b>{{ goal }}</b>.
+            </p>
+
+            <form action="/roadmap" method="POST">
+                <input type="hidden" name="name" value="{{ name }}">
+                <input type="hidden" name="goal" value="{{ goal }}">
+                <input type="hidden" name="skills" value="{{ skills }}">
+                <input type="hidden" name="known_skills" value="{{ known_skills | default('') }}">
+                <input type="hidden" name="predicted_level" value="{{ predicted_level }}">
+                <input type="hidden" name="proficiency_score" value="{{ proficiency_score }}">
+                <button type="submit" class="generate-btn">
+                    Generate My Roadmap ➔
+                </button>
+            </form>
+        </div>
+    </div>
+
+<script>
+window.addEventListener('load', function () {
+
+    const score = Number("{{ score|default(0)|int }}");
+    const total = Number("{{ total|default(0)|int }}");
+    let pct = 0;
+    if (total > 0) {
+        pct = (score / total) * 100;
+    }
+    document.getElementById('score-bar').style.width = pct + '%';
+
+    // Section breakdown bars (each section is out of 10)
+    const beg = Number("{{ beginner_score|default(0)|int }}");
+    const inter = Number("{{ intermediate_score|default(0)|int }}");
+    const adv = Number("{{ advanced_score|default(0)|int }}");
+
+    document.getElementById('bar-beg').style.width = (beg * 10) + '%';
+    document.getElementById('bar-inter').style.width = (inter * 10) + '%';
+    document.getElementById('bar-adv').style.width = (adv * 10) + '%';
+
+    // Career fit bars
+    document.querySelectorAll('.career-bar-fill').forEach(function (el) {
+        const p = el.getAttribute('data-pct');
+        el.style.width = p + '%';
+    });
+});
+</script>
+
+</body>
+</html>

@@ -1,0 +1,13 @@
+# Runtime-generated, not source -- regenerated automatically on first run
+models/
+data_store/
+
+# Python
+__pycache__/
+*.pyc
+venv/
+.venv/
+
+# Env files (if you ever add one for SECRET_KEY locally)
+.env
+

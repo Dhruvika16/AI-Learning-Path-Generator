@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI-Powered Learning Path Generator</title>
+
+    <style>
+        /* Hover effect for name input and selects */
+        .themed-input:hover {
+            background-color: #3498db !important;
+            color: white !important;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(52, 152, 219, 0.3);
+        }
+
+        /* Keep placeholder white on hover for the name field */
+        .themed-input:hover::placeholder {
+            color: rgba(255, 255, 255, 0.8);
+        }
+
+        .generate-btn { 
+            padding: 15px 45px; 
+            cursor: pointer; 
+            border: 2px solid #3498db; 
+            background: white; 
+            color: #3498db; 
+            border-radius: 30px; 
+            font-weight: bold; 
+            font-size: 1.1em;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+        }
+
+        .generate-btn:hover { 
+            background: #3498db; 
+            color: white; 
+            transform: translateY(-3px);
+            box-shadow: 0 6px 15px rgba(52, 152, 219, 0.4);
+        }
+
+        input:focus, select:focus {
+            box-shadow: 0 0 8px rgba(52, 152, 219, 0.3);
+            background-color: #f0faff;
+        }
+
+        option {
+            color: #2c3e50;
+            background-color: white;
+        }
+    </style>
+</head>
+
+<body>
+
+<div style="max-width: 900px; margin: 40px auto; padding: 20px; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; text-align: center;">
+    
+    <h1 style="color: #2c3e50; margin-bottom: 30px; font-size: 2.5em;">
+        AI-Powered <span style="color: #3498db;">Learning Path</span> Generator
+    </h1>
+
+    <form method="POST" action="/" id="quizForm">
+        <div style="display: flex; gap: 15px; justify-content: center; margin-bottom: 40px; flex-wrap: wrap;">
+
+            <!-- NAME -->
+            <label for="name" style="display:none;">Name</label>
+            <input id="name" type="text" name="name" placeholder="Enter Your Name" required
+                   class="themed-input"
+                   style="padding: 12px 20px; border: 2px solid #3498db; border-radius: 30px; outline: none; width: 250px; color: #2c3e50; font-weight: 500; transition: 0.3s; background: white;">
+
+            <!-- SKILLS -->
+            <label for="skills" style="display:none;">Current Skills</label>
+            <select id="skills" name="skills" required class="themed-input"
+                    aria-label="Current Skills"
+                    style="padding: 12px 20px; border: 2px solid #3498db; border-radius: 30px; outline: none; width: 220px; background: white; cursor: pointer; color: #757575; transition: 0.3s;"
+                    onchange="this.style.color='#2c3e50'; document.getElementById('known-skills-wrap').style.display='block';" >
+                <option value="" disabled selected hidden>Current Skills</option>
+                {% for skill in skills_list %}
+                <option value="{{skill}}" style="color: #2c3e50; background: white;">{{skill}}</option>
+                {% endfor %}
+            </select>
+
+            <!-- GOAL -->
+            <label for="goal" style="display:none;">Target Domain</label>
+            <select id="goal" name="goal" required class="themed-input"
+                    aria-label="Target Domain"
+                    style="padding: 12px 20px; border: 2px solid #3498db; border-radius: 30px; outline: none; width: 220px; background: white; cursor: pointer; color: #757575; transition: 0.3s;"
+                    onchange="this.style.color='#2c3e50'">
+                <option value="" disabled selected hidden>Target Domain</option>
+                {% for domain in domains %}
+                <option value="{{domain}}" style="color: #2c3e50; background: white;">{{domain}}</option>
+                {% endfor %}
+            </select>
+
+            <!-- KNOWN SKILLS (optional multi-select) -->
+            <div id="known-skills-wrap" style="display:none; margin-top:10px; width:100%; max-width:560px; text-align:left;">
+                <label style="font-size:13px; color:#7f8c8d; font-weight:600; display:block; margin-bottom:6px;">
+                    ✅ Skills you already know (optional — select multiple):
+                </label>
+                <select id="known_skills_select" multiple
+                        style="width:100%; border:2px solid #3498db; border-radius:12px; padding:10px; font-size:14px; color:#2c3e50; min-height:110px; outline:none;">
+                    {% for skill in skills_list %}
+                    <option value="{{ skill }}">{{ skill }}</option>
+                    {% endfor %}
+                </select>
+                <p style="font-size:11px; color:#95a5a6; margin-top:5px;">
+                    Hold Ctrl / Cmd to pick multiple. These count as "Known Skills" on your roadmap.
+                </p>
+            </div>
+
+            <input type="hidden" id="known_skills_hidden" name="known_skills" value="">
+        </div>
+    </form>
+
+    <!-- INSTRUCTIONS -->
+    <div style="background: white; padding: 35px; border-radius: 15px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); border-left: 8px solid #3498db; text-align: left; margin-bottom: 40px;">
+        <h2 style="color: #2c3e50; margin-top: 0; display: flex; align-items: center; font-size: 1.1em;">
+            <span style="margin-right: 10px;">📌</span> Instructions
+        </h2>
+        <ul style="color: #34495e; line-height: 1.8; font-size: 0.8em; list-style-type: none; padding-left: 0;">
+            <li style="margin-bottom: 12px;">🔹 You will first complete an assessment consisting of <b>30 questions</b> (10 Beginner + 10 Intermediate + 10 Advanced) based on your skills.</li>
+            <li style="margin-bottom: 12px;">🔹 The quiz will evaluate your current expertise level.</li>
+            <li style="margin-bottom: 12px;">🔹 Based on performance, get a <b>Personalized Roadmap</b>, <b>detailed curriculum</b> and <b>30-Day Execution Plan</b>.</li>
+        </ul>
+    </div>
+
+    <!-- BUTTON -->
+    <div style="text-align:center; margin-top:20px;">
+        <button type="submit" form="quizForm" class="generate-btn">
+            Start Quiz 🚀
+        </button>
+    </div>
+
+</div>
+
+<script>
+document.getElementById('quizForm').addEventListener('submit', function() {
+    var sel = document.getElementById('known_skills_select');
+    if (sel) {
+        var chosen = Array.from(sel.selectedOptions).map(o => o.value).join(',');
+        document.getElementById('known_skills_hidden').value = chosen;
+    }
+});
+</script>
+</body>
+</html>

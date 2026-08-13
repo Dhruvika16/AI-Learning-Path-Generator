@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Your Personalized Roadmap</title>
+    <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <style>
+        body {
+            background-color: #f8f9fa;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 0;
+        }
+        .nav-btn {
+            padding: 12px 24px;
+            cursor: pointer;
+            border: 2px solid #3498db;
+            background: white;
+            color: #3498db;
+            border-radius: 30px;
+            font-weight: bold;
+            transition: 0.3s;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+        .nav-btn:hover {
+            background: #3498db;
+            color: white;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(52, 152, 219, 0.3);
+        }
+        .course-card {
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            border: 1px solid #eee;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            transition: 0.3s;
+        }
+        .course-card:hover {
+            transform: translateY(-5px);
+            border-color: #3498db;
+        }
+        .badge {
+            font-size: 11px;
+            background: #e8f4fd;
+            padding: 5px 12px;
+            border-radius: 20px;
+            color: #3498db;
+            font-weight: bold;
+        }
+        .quiz-section {
+            animation: fadeIn 0.6s ease;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Header Card -->
+    <div style="text-align: center; margin-top: 40px; margin-bottom: 40px; padding: 0 20px;">
+        <div style="max-width: 800px; margin: 0 auto; background: white; padding: 30px; border-radius: 15px; border-left: 8px solid #3498db; box-shadow: 0 10px 30px rgba(0,0,0,0.1); text-align: center;">
+
+            <h1 style="margin: 0; font-size: 2.2em; color: #2c3e50; font-weight: 800;">
+                Personalized Path for <span style="color: #3498db;">{{ name }}</span>
+            </h1>
+
+            <p style="color: #7f8c8d; font-size: 1.2em; margin-top: 10px; margin-bottom: 10px;">
+                Target Career: <b style="color: #2c3e50; border-bottom: 2px solid #3498db;">{{ goal }}</b>
+            </p>
+
+            {% if predicted_level %}
+            <p style="margin-bottom: 25px;">
+                <span style="background: #eafaf1; color: #27ae60; padding: 6px 16px; border-radius: 20px; font-weight: bold; font-size: 0.85em;">
+                    🤖 ML-Predicted Level: {{ predicted_level }}
+                </span>
+                <span style="display:block; margin-top:8px; font-size: 11px; color: #95a5a6;">
+                    Skill order &amp; weekly pacing below are personalized to this level
+                </span>
+            </p>
+            {% endif %}
+
+            <div style="display: flex; justify-content: center; gap: 15px; flex-wrap: wrap;">
+                <button class="nav-btn" onclick="showSection('section-roadmap')">📍 View Roadmaps</button>
+                <button class="nav-btn" onclick="showSection('section-courses')">📚 Detailed Curriculum</button>
+                <button class="nav-btn" onclick="showSection('section-weekly')">📅 30-Day Execution Plan</button>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div style="max-width: 1100px; margin: 0 auto; padding: 0 20px;">
+
+        <!-- SECTION: Roadmap -->
+        <div id="section-roadmap" class="quiz-section" style="display: none;">
+            <h3 style="color: black; border-left: 5px solid #3498db; padding-left: 15px; margin-bottom: 25px; text-align: left;">
+                📍 View Roadmaps
+            </h3>
+
+            <div style="background: white; padding: 30px; border-radius: 15px; box-shadow: 0 4px 6px rgba(0,0,0,0.05);">
+                <div style="display: flex; justify-content: center;">
+                    <div class="mermaid">
+flowchart TD
+
+classDef all fill:#d6ecff,stroke:#3498db,stroke-width:2px,color:#2c3e50;
+
+Start([Start Learning]):::all --> Decision{Know Basics?}:::all
+
+Decision -->|Yes| K["
+{% for s in known_roadmap.foundation %}{{ s }}<br>{% endfor %}
+{% for s in known_roadmap.intermediate %}{{ s }}<br>{% endfor %}
+{% for s in known_roadmap.advanced %}{{ s }}<br>{% endfor %}
+"]:::all
+
+Decision -->|No| F["
+{% for s in target_roadmap.foundation %}{{ s }}<br>{% endfor %}
+"]:::all
+
+F --> I["
+{% for s in target_roadmap.intermediate %}{{ s }}<br>{% endfor %}
+"]:::all
+
+I --> A["
+{% for s in target_roadmap.advanced %}{{ s }}<br>{% endfor %}
+"]:::all
+
+K --> End([Career Ready 🚀]):::all
+A --> End
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SECTION: Courses -->
+        <div id="section-courses" class="quiz-section" style="display: none;">
+            <h3 style="color: black; border-left: 5px solid #3498db; padding-left: 15px; margin-bottom: 25px; text-align: left;">
+                📚 Detailed Curriculum
+            </h3>
+
+            {% for skill, details in courses.items() %}
+            <div style="background: white; padding: 25px; border-radius: 15px; margin-bottom: 20px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); text-align: left;">
+
+                <span style="background: #3498db; color: white; padding: 5px 12px; border-radius: 6px; font-weight: bold; font-size: 0.9em;">
+                    MODULE: {{ skill }}
+                </span>
+
+                <p style="margin: 15px 0;">
+                    <strong>Learning Resource:</strong>
+                    <a href="{{ details.resource }}" target="_blank" style="color: #3498db; text-decoration: underline; font-weight: bold;">
+                        View Official Course ↗
+                    </a>
+                </p>
+
+                <div style="background: #f9f9f9; padding: 15px; border-radius: 10px; margin-top: 10px;">
+                    <p style="margin: 0 0 10px 0; font-size: 0.85em; font-weight: bold; color: #666;">📺 RECOMMENDED CHANNELS:</p>
+                    <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                        {% for channel in details.youtube %}
+                        <a href="{{ channel.url }}" target="_blank"
+                           style="background: #ff0000; color: white; padding: 6px 12px; border-radius: 20px; font-size: 0.8em; text-decoration: none; font-weight: bold; transition: 0.3s;">
+                            ▶ {{ channel.name }}
+                        </a>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <ul style="margin-top: 15px; color: #555; font-size: 0.95em;">
+                    <li>Master the core concepts of {{ skill }}.</li>
+                    <li>Complete practical exercises related to {{ goal }}.</li>
+                </ul>
+            </div>
+            {% endfor %}
+        </div>
+
+        <!-- SECTION: Weekly Plan -->
+        <div id="section-weekly" class="quiz-section" style="display: none;">
+            <h3 style="color: black; border-left: 5px solid #3498db; padding-left: 15px; margin-bottom: 25px; text-align: left;">
+                📅 30-Day Execution Plan
+            </h3>
+
+            <div style="margin-top: 20px;">
+                {% for week, week_data in weekly_plan.items() %}
+                <div style="display: flex; margin-bottom: 20px; background: #fff; border-radius: 12px; overflow: hidden; border: 1px solid #eee; box-shadow: 0 2px 4px rgba(0,0,0,0.03);">
+                    <div style="background: #3498db; color: white; padding: 25px; width: 110px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-weight: bold; flex-shrink: 0;">
+                        <span style="font-size: 0.8em; opacity: 0.8;">FOCUS</span>
+                        <span style="font-size: 1.2em;">{{ week }}</span>
+                    </div>
+                    <div style="padding: 20px; flex-grow: 1;">
+                        <h4 style="margin-top: 0; color: #2c3e50; font-size: 1.1em;">
+                            Topics: {{ week_data.tasks | join(' & ') if week_data.tasks else 'Advanced Concepts' }}
+                        </h4>
+                        <p style="font-size: 14px; color: #636e72; margin: 10px 0;">
+                            <b>Daily Routine:</b> {{ week_data.theory_hours }}h focused theory + {{ week_data.lab_minutes }} mins hands-on lab.
+                        </p>
+                        <div style="display: flex; gap: 10px; margin-top: 15px; flex-wrap: wrap;">
+                            {% if loop.last %}
+                                <span class="badge">#FinalPush</span>
+                                <span class="badge">#CareerReady</span>
+                            {% elif loop.first %}
+                                <span class="badge">#Foundations</span>
+                                <span class="badge">#LearningCurve</span>
+                            {% else %}
+                                <span class="badge">#SkillBuilding</span>
+                                <span class="badge">#DailyGrind</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Footer Link -->
+        <div style="text-align: center; margin: 60px 0;">
+            <a href="/" style="text-decoration: none; color: #3498db; font-weight: bold; border-bottom: 1px solid #95a5a6; padding-bottom: 2px;">← Return to Dashboard</a>
+        </div>
+
+    </div>
+
+    <script>
+        mermaid.initialize({ startOnLoad: false });
+
+        function showSection(id) {
+            document.querySelectorAll('.quiz-section').forEach(function(sec) {
+                sec.style.setProperty('display', 'none', 'important');
+            });
+            var active = document.getElementById(id);
+            if (active) {
+                active.style.setProperty('display', 'block', 'important');
+                if (id === 'section-roadmap') {
+                    mermaid.init(undefined, active.querySelectorAll('.mermaid'));
+                }
+            }
+        }
+    </script>
+
+</body>
+</html>

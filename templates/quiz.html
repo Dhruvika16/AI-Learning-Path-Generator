@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Assessment Quiz</title>
+    <style>
+        * { box-sizing: border-box; }
+
+        body {
+            background-color: #f4f7f9;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 40px 20px;
+        }
+
+        .generate-btn {
+            padding: 12px 28px;
+            cursor: pointer;
+            border: 2px solid #3498db;
+            background: white;
+            color: #3498db;
+            border-radius: 30px;
+            font-weight: bold;
+            font-size: 1em;
+            transition: 0.3s;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            outline: none;
+        }
+        /* Removed static .generate-btn:hover — now handled per-button via onmouseover/onmouseout */
+        .generate-btn:active { transform: translateY(0); }
+
+        .option-label {
+            display: flex;
+            align-items: center;
+            padding: 15px;
+            background: white;
+            border: 2px solid var(--opt-color, #3498db);
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            color: var(--opt-color, #3498db);
+            font-weight: 600;
+        }
+        .option-label:hover {
+            background-color: var(--opt-color, #3498db);
+            color: white;
+        }
+        .option-label:has(input[type="radio"]:checked),
+        .option-label.selected {
+            background-color: var(--opt-color, #3498db);
+            color: white;
+        }
+
+        /* ---- Section panels ---- */
+        .section-panel { display: none; }
+        .section-panel.active { display: block; }
+
+        /* ---- Transition screen ---- */
+        .transition-screen {
+            display: none;
+            max-width: 560px;
+            margin: 80px auto;
+            background: white;
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+        .transition-screen.active { display: block; }
+
+        .transition-header {
+            padding: 40px 24px 30px;
+            color: white;
+        }
+        .transition-header .icon { font-size: 52px; margin-bottom: 12px; }
+        .transition-header h2 { margin: 0 0 8px; font-size: 1.6em; }
+        .transition-header p  { margin: 0; opacity: 0.9; font-size: 1em; }
+
+        .transition-body {
+            padding: 32px 36px 40px;
+        }
+        .transition-body .next-label {
+            text-transform: uppercase;
+            font-size: 11px;
+            font-weight: 700;
+            color: #7f8c8d;
+            letter-spacing: 1px;
+            margin-bottom: 6px;
+        }
+        .transition-body h3 {
+            margin: 0 0 12px;
+            font-size: 1.5em;
+            color: #2c3e50;
+        }
+        .transition-body p {
+            color: #5d6d7e;
+            font-size: 0.95em;
+            line-height: 1.6;
+            margin-bottom: 28px;
+        }
+
+        /* progress bar */
+        .progress-wrap {
+            background: #eee;
+            border-radius: 10px;
+            height: 8px;
+            margin-bottom: 28px;
+            overflow: hidden;
+        }
+        .progress-fill {
+            height: 100%;
+            border-radius: 10px;
+            transition: width 0.6s ease;
+        }
+
+        /* section header badge */
+        .section-header {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            color: white;
+            padding: 14px 22px;
+            border-radius: 10px;
+            margin-top: 0;
+            margin-bottom: 28px;
+        }
+        .section-header .badge {
+            background: rgba(255,255,255,0.25);
+            border-radius: 50%;
+            width: 38px; height: 38px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.2em;
+            flex-shrink: 0;
+        }
+        .section-header .info { text-align: left; }
+        .section-header .info strong { display: block; font-size: 1.15em; }
+        .section-header .info span   { font-size: 0.82em; opacity: 0.85; }
+
+        .quiz-wrapper { max-width: 800px; margin: 0 auto; padding: 20px; }
+
+        /* mini progress inside quiz section */
+        .section-progress {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 22px;
+            font-size: 0.88em;
+            color: #7f8c8d;
+            font-weight: 600;
+        }
+
+        /* unanswered shake animation */
+        @keyframes shake {
+            0%,100%{transform:translateX(0)}
+            20%{transform:translateX(-6px)}
+            40%{transform:translateX(6px)}
+            60%{transform:translateX(-4px)}
+            80%{transform:translateX(4px)}
+        }
+        .unanswered { animation: shake 0.4s ease; border-left-color: #e74c3c !important; }
+    </style>
+</head>
+<body>
+
+<!-- ===================== REAL FORM (hidden fields only) ===================== -->
+<form id="mainForm" method="POST" action="/result" style="display:none;">
+    <input type="hidden" name="name"         value="{{ name }}">
+    <input type="hidden" name="goal"         value="{{ goal }}">
+    <input type="hidden" name="skills"       value="{{ skills }}">
+    <input type="hidden" name="known_skills" value="{{ known_skills | default('') }}">
+    <!-- Answer fields injected by JS -->
+</form>
+
+<!-- ===================== QUIZ WRAPPER ===================== -->
+<div class="quiz-wrapper">
+
+{% set qid = namespace(value=0) %}
+{% set sec_configs = [
+    {"key": "Beginner",     "icon": "🌱", "color": "#27ae60", "desc": "10 foundational questions"},
+    {"key": "Intermediate", "icon": "⚡", "color": "#f39c12", "desc": "10 intermediate questions"},
+    {"key": "Advanced",     "icon": "🚀", "color": "#8e44ad", "desc": "10 advanced questions"}
+] %}
+
+{% for cfg in sec_configs %}
+{% set section_key = cfg.key %}
+{% set questions = quiz[section_key] %}
+{% set sec_idx = loop.index0 %}
+
+<!-- ---- TRANSITION SCREEN (shown before this section, except first) ---- -->
+{% if sec_idx > 0 %}
+<div class="transition-screen" id="transition-{{ sec_idx }}">
+    <div class="transition-header" style="background: {{ cfg.color }};">
+        <div class="icon">{{ cfg.icon }}</div>
+        <h2>Section {{ sec_idx }} Complete!</h2>
+        <p>Great work — keep it up.</p>
+    </div>
+    <div class="transition-body">
+        <div class="progress-wrap">
+            <div class="progress-fill" style="width:{{ (sec_idx / 3) * 100 }}%; background: {{ cfg.color }};"></div>
+        </div>
+        <div class="next-label">Up Next</div>
+        <h3>{{ cfg.icon }} {{ section_key }} Level</h3>
+        <p>{{ cfg.desc }}. Questions will be a step up from the previous section. Take a breath and continue when you're ready.</p>
+        <button type="button" class="generate-btn"
+                style="min-width:200px; border-color:{{ cfg.color }}; color:{{ cfg.color }};"
+                onmouseover="this.style.background='{{ cfg.color }}'; this.style.color='white'; this.style.transform='translateY(-2px)';"
+                onmouseout="this.style.background='white'; this.style.color='{{ cfg.color }}'; this.style.transform='translateY(0)';"
+                onclick="startSection({{ sec_idx }})">
+            Start {{ section_key }} Section →
+        </button>
+    </div>
+</div>
+{% endif %}
+
+<!-- ---- SECTION PANEL ---- -->
+<div class="section-panel {% if sec_idx == 0 %}active{% endif %}" id="section-{{ sec_idx }}">
+
+    <div class="section-header" style="background: {{ cfg.color }};">
+        <div class="badge">{{ cfg.icon }}</div>
+        <div class="info">
+            <strong>{{ section_key }} Level</strong>
+            <span>{{ cfg.desc }} · Section {{ sec_idx + 1 }} of 3</span>
+        </div>
+    </div>
+
+    <div class="section-progress">
+        <span>{{ section_key }} · 10 Questions</span>
+        <span>{{ sec_idx + 1 }} / 3 Sections</span>
+    </div>
+
+    {% for q in questions %}
+    <div class="question-card" id="card-{{ qid.value }}"
+         style="background:white; padding:30px; border-radius:15px; margin-bottom:25px;
+                box-shadow:0 4px 15px rgba(0,0,0,0.05); border-left:5px solid {{ cfg.color }}; text-align:left;">
+
+        <p style="font-size:1.1em; color:black; margin-bottom:20px; font-weight:600;">
+            Q{{ loop.index }}. {{ q.question }}
+        </p>
+
+        <div style="display:flex; flex-direction:column; gap:12px;">
+            {% for option in q.options %}
+            <label class="option-label"
+                   style="--opt-color:{{ cfg.color }};">
+                <input type="radio" name="q{{ qid.value }}_sec{{ sec_idx }}" value="{{ option }}"
+                       style="margin-right:15px; transform:scale(1.2); accent-color:{{ cfg.color }};"
+                       onchange="markAnswered({{ qid.value }}); syncSelected(this);">
+                {{ option }}
+            </label>
+            {% endfor %}
+        </div>
+
+        <!-- Store correct answer as data attribute -->
+        <span data-qid="{{ qid.value }}" data-correct="{{ q.answer }}" data-sec="{{ sec_idx }}" style="display:none;"></span>
+    </div>
+    {% set qid.value = qid.value + 1 %}
+    {% endfor %}
+
+    <!-- Section navigation button -->
+    <div style="text-align:center; margin-top:40px; margin-bottom:50px;">
+        {% if sec_idx < 2 %}
+        <button type="button" class="generate-btn"
+                style="min-width:260px; border-color:{{ cfg.color }}; color:{{ cfg.color }};"
+                onmouseover="this.style.background='{{ cfg.color }}'; this.style.color='white'; this.style.transform='translateY(-2px)';"
+                onmouseout="this.style.background='white'; this.style.color='{{ cfg.color }}'; this.style.transform='translateY(0)';"
+                onclick="finishSection({{ sec_idx }}, {{ sec_idx + 1 }})">
+            Complete {{ section_key }} Section →
+        </button>
+        {% else %}
+        <button type="button" class="generate-btn"
+                style="min-width:260px; border-color:#8e44ad; color:#8e44ad;"
+                onmouseover="this.style.background='#8e44ad'; this.style.color='white'; this.style.transform='translateY(-2px)';"
+                onmouseout="this.style.background='white'; this.style.color='#8e44ad'; this.style.transform='translateY(0)';"
+                onclick="submitAll()">
+            Submit Assessment 🎯
+        </button>
+        {% endif %}
+    </div>
+
+</div><!-- end section-panel -->
+{% endfor %}
+
+</div><!-- end quiz-wrapper -->
+
+<script>
+    // Track answered questions
+    var answered = {};
+
+    function markAnswered(qid) {
+        answered[qid] = true;
+        var card = document.getElementById('card-' + qid);
+        if (card) card.classList.remove('unanswered');
+    }
+
+    function syncSelected(changedRadio) {
+        var group = document.getElementsByName(changedRadio.name);
+        group.forEach(function (radio) {
+            var label = radio.closest('label');
+            if (!label) return;
+            if (radio.checked) {
+                label.classList.add('selected');
+            } else {
+                label.classList.remove('selected');
+            }
+        });
+    }
+
+    function finishSection(currentSec, nextSec) {
+        var cards = document.querySelectorAll('#section-' + currentSec + ' .question-card');
+        var allAnswered = true;
+
+        cards.forEach(function(card) {
+            var id = card.id.replace('card-', '');
+            var radios = card.querySelectorAll('input[type=radio]');
+            var checked = Array.from(radios).some(r => r.checked);
+            if (!checked) {
+                allAnswered = false;
+                card.classList.remove('unanswered');
+                void card.offsetWidth;
+                card.classList.add('unanswered');
+            }
+        });
+
+        if (!allAnswered) {
+            var firstMissed = document.querySelector('#section-' + currentSec + ' .unanswered');
+            if (firstMissed) firstMissed.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            return;
+        }
+
+        document.getElementById('section-' + currentSec).classList.remove('active');
+        document.getElementById('transition-' + nextSec).classList.add('active');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function startSection(secIdx) {
+        document.getElementById('transition-' + secIdx).classList.remove('active');
+        document.getElementById('section-' + secIdx).classList.add('active');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function submitAll() {
+        var cards = document.querySelectorAll('#section-2 .question-card');
+        var allAnswered = true;
+
+        cards.forEach(function(card) {
+            var radios = card.querySelectorAll('input[type=radio]');
+            var checked = Array.from(radios).some(r => r.checked);
+            if (!checked) {
+                allAnswered = false;
+                card.classList.remove('unanswered');
+                void card.offsetWidth;
+                card.classList.add('unanswered');
+            }
+        });
+
+        if (!allAnswered) {
+            var firstMissed = document.querySelector('#section-2 .unanswered');
+            if (firstMissed) firstMissed.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            return;
+        }
+
+        var form = document.getElementById('mainForm');
+        form.querySelectorAll('.answer-field').forEach(el => el.remove());
+
+        var spans = document.querySelectorAll('[data-qid]');
+        spans.forEach(function(span) {
+            var qid = span.getAttribute('data-qid');
+            var sec = span.getAttribute('data-sec');
+            var correct = span.getAttribute('data-correct');
+
+            var radios = document.querySelectorAll('input[name="q' + qid + '_sec' + sec + '"]');
+            var userAnswer = '';
+            radios.forEach(function(r) { if (r.checked) userAnswer = r.value; });
+
+            var inp = document.createElement('input');
+            inp.type = 'hidden';
+            inp.name = 'q' + qid;
+            inp.value = userAnswer;
+            inp.className = 'answer-field';
+            form.appendChild(inp);
+
+            var inp2 = document.createElement('input');
+            inp2.type = 'hidden';
+            inp2.name = 'q' + qid + '_correct';
+            inp2.value = correct;
+            inp2.className = 'answer-field';
+            form.appendChild(inp2);
+        });
+
+        form.submit();
+    }
+</script>
+
+</body>
+</html>
